@@ -1,4 +1,4 @@
-const CACHE_NAME = "panel-lectura-v1";
+const CACHE_NAME = "panel-lectura-v2";
 const FILES = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
