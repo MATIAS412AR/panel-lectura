@@ -17,9 +17,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, sans-serif;
-   background:
-      linear-gradient(rgba(13, 13, 16, 0.78), rgba(13, 13, 16, 0.88)),
-      url("./fondo-panel.jpg") center / cover fixed no-repeat;
+      background:
+        linear-gradient(rgba(13, 13, 16, 0.78), rgba(13, 13, 16, 0.88)),
+        url("./fondo-panel.jpg") center / cover fixed no-repeat;
       color: var(--text);
       min-height: 100vh;
       padding: 20px;
@@ -32,13 +32,22 @@
       justify-content: space-between;
       margin-bottom: 20px;
     }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
     .chip {
       background: var(--surface);
       border: 1px solid #2b2b36;
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.85rem;
+    }
+    #weather-chip {
+      font-variant-numeric: tabular-nums;
+      cursor: default;
     }
     button#btn-install {
       background: var(--accent);
@@ -48,6 +57,9 @@
       border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
+    }
+    button#btn-install[hidden] {
+      display: none;
     }
     .grid {
       display: grid;
@@ -61,10 +73,21 @@
       background: linear-gradient(145deg, var(--surface), #221118);
       border: 1px solid #2b2b36;
       border-radius: 16px;
-      padding: 22px;
+      padding: 18px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .card h2 { font-size: 1.1rem; margin-bottom: 6px; }
-    .card p { font-size: 0.85rem; color: var(--muted); }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -73,48 +96,110 @@
       <h1>Panel de Lectura</h1>
       <div class="chips">
         <span class="chip">Tacna</span>
-        <span class="chip" id="hora-local">--:--</span>
+        <span class="chip" id="clock">--:--</span>
+        <span class="chip" id="weather-chip" title="Cargando clima...">⏳ --°C</span>
       </div>
     </div>
-    <button id="btn-install" type="button" hidden>Instalar app</button>
+    <button id="btn-install" hidden>Instalar app</button>
   </header>
+
   <main class="grid">
     <a class="card" href="https://manhwaweb.com/" target="_blank" rel="noopener">
-      <h2>ManhwaWeb</h2>
+      <h3>ManhwaWeb</h3>
       <p>Lectura online</p>
     </a>
-    <a class="card" href="https://olympusxyz.com/" target="_blank" rel="noopener">
-      <h2>Olympus Scanlation</h2>
+    <a class="card" href="https://olympusbiblioteca.com/" target="_blank" rel="noopener">
+      <h3>Olympus Scanlation</h3>
       <p>Scanlation</p>
     </a>
-    <a class="card" href="https://leermanhwas.com/" target="_blank" rel="noopener">
-      <h2>LeerManhwas</h2>
+    <a class="card" href="https://leermanhwas.net/" target="_blank" rel="noopener">
+      <h3>LeerManhwas</h3>
       <p>Catálogo</p>
     </a>
   </main>
+
   <script>
-    const horaEl = document.getElementById("hora-local");
-    const actualizarHora = () => {
-      horaEl.textContent = new Date().toLocaleTimeString("es-PE", {
+    // Reloj de Tacna
+    function actualizarReloj() {
+      const el = document.getElementById("clock");
+      if (!el) return;
+      el.textContent = new Intl.DateTimeFormat("es-PE", {
         hour: "2-digit",
         minute: "2-digit",
+        hour12: true,
         timeZone: "America/Lima"
-      });
-    };
-    actualizarHora();
-    setInterval(actualizarHora, 15000);
+      }).format(new Date());
+    }
+    actualizarReloj();
+    setInterval(actualizarReloj, 15000);
 
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));
+    // Clima ligero de Tacna (Open-Meteo + caché de 30 min)
+    const TACNA_LAT = -18.0146;
+    const TACNA_LON = -70.2536;
+    const WEATHER_KEY = "tacna_weather_cache";
+    const WEATHER_TTL = 30 * 60 * 1000;
+
+    const weatherIcons = {
+      0: ["☀️", "Despejado"],
+      1: ["🌤️", "Mayormente despejado"],
+      2: ["⛅", "Parcialmente nublado"],
+      3: ["☁️", "Nublado"],
+      45: ["🌫️", "Neblina"],
+      48: ["🌫️", "Neblina"],
+      51: ["🌦️", "Llovizna ligera"],
+      53: ["🌦️", "Llovizna"],
+      61: ["🌧️", "Lluvia ligera"],
+      80: ["🌦️", "Chubascos"],
+      95: ["⛈️", "Tormenta"]
+    };
+
+    function pintarClima({ temp, feels, code }) {
+      const el = document.getElementById("weather-chip");
+      if (!el) return;
+      const [icon, desc] = weatherIcons[code] || ["🌡️", "Clima"];
+      el.textContent = `${icon} ${Math.round(temp)}°C`;
+      el.title = `Tacna: ${desc} • Sensación: ${Math.round(feels)}°C`;
     }
 
-    let deferredPrompt = null;
+    async function cargarClimaTacna() {
+      try {
+        const cache = JSON.parse(localStorage.getItem(WEATHER_KEY));
+        if (cache && Date.now() - cache.ts < WEATHER_TTL) {
+          pintarClima(cache.data);
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${TACNA_LAT}&longitude=${TACNA_LON}&current=temperature_2m,apparent_temperature,weather_code&timezone=America%2FLima`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Error de red");
+        const json = await res.json();
+        const data = {
+          temp: json.current.temperature_2m,
+          feels: json.current.apparent_temperature,
+          code: json.current.weather_code
+        };
+        localStorage.setItem(WEATHER_KEY, JSON.stringify({ ts: Date.now(), data }));
+        pintarClima(data);
+      } catch (_) {
+        const el = document.getElementById("weather-chip");
+        if (el && el.textContent.includes("--")) el.textContent = "🌡️ N/D";
+      }
+    }
+    cargarClimaTacna();
+    setInterval(cargarClimaTacna, WEATHER_TTL);
+
+    // PWA: Instalar app y Service Worker
+    let deferredPrompt;
     const btnInstall = document.getElementById("btn-install");
+
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
       btnInstall.hidden = false;
     });
+
     btnInstall.addEventListener("click", async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
@@ -122,6 +207,10 @@
       deferredPrompt = null;
       btnInstall.hidden = true;
     });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
   </script>
 </body>
 </html>
