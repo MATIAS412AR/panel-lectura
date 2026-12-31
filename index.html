@@ -62,7 +62,7 @@
       display: none !important;
     }
 
-    /* Menú desplegable en lista (arriba de las tarjetas) */
+    /* Menú desplegable en lista */
     .dropdown-panel {
       position: relative;
       max-width: 340px;
@@ -84,9 +84,7 @@
       user-select: none;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .dropdown-panel summary::-webkit-details-marker {
-      display: none;
-    }
+    .dropdown-panel summary::-webkit-details-marker { display: none; }
     .dropdown-panel summary:hover {
       border-color: var(--accent);
       background: rgba(34, 17, 24, 0.9);
@@ -96,9 +94,7 @@
       color: var(--muted);
       transition: transform 0.2s ease;
     }
-    .dropdown-panel[open] .arrow {
-      transform: rotate(180deg);
-    }
+    .dropdown-panel[open] .arrow { transform: rotate(180deg); }
     .dropdown-list {
       position: absolute;
       top: calc(100% + 6px);
@@ -122,27 +118,13 @@
       border-bottom: 1px solid rgba(43, 43, 54, 0.6);
       transition: background 0.15s ease;
     }
-    .list-item:last-child {
-      border-bottom: none;
-    }
-    .list-item:hover {
-      background: rgba(110, 16, 38, 0.28);
-    }
-    .item-title {
-      font-weight: 600;
-      font-size: 0.94rem;
-    }
-    .item-desc {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .item-go {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item:hover { background: rgba(110, 16, 38, 0.28); }
+    .item-title { font-weight: 600; font-size: 0.94rem; }
+    .item-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .item-go { color: var(--muted); font-size: 0.9rem; }
 
-    /* Cuadrícula original de tarjetas */
+    /* Cuadrícula de tarjetas */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -163,14 +145,8 @@
       transform: translateY(-2px);
       border-color: var(--accent);
     }
-    .card h3 {
-      font-size: 1.05rem;
-      margin-bottom: 4px;
-    }
-    .card p {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    .card h3 { font-size: 1.05rem; margin-bottom: 4px; }
+    .card p { font-size: 0.85rem; color: var(--muted); }
 
     /* Carpeta privada */
     .private-folder {
@@ -188,10 +164,7 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .private-title {
-      font-weight: 600;
-      font-size: 0.94rem;
-    }
+    .private-title { font-weight: 600; font-size: 0.94rem; }
     .btn-lock {
       background: var(--accent);
       color: #fff;
@@ -202,9 +175,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-lock:hover {
-      opacity: 0.9;
-    }
+    .btn-lock:hover { opacity: 0.9; }
     .pin-box {
       display: flex;
       gap: 8px;
@@ -249,6 +220,11 @@
       border-color: var(--accent);
       background: rgba(110, 16, 38, 0.25);
     }
+    .private-hint {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -265,58 +241,20 @@
   </header>
 
   <main>
-    <!-- Menú desplegable flotante en lista -->
     <details class="dropdown-panel">
       <summary>
         <span>Sitios de lectura (3)</span>
         <span class="arrow">▼</span>
       </summary>
-      <div class="dropdown-list">
-        <a class="list-item" href="https://manhwaweb.com/" target="_blank" rel="noopener">
-          <div>
-            <div class="item-title">ManhwaWeb</div>
-            <div class="item-desc">Lectura online</div>
-          </div>
-          <span class="item-go">↗</span>
-        </a>
-        <a class="list-item" href="https://olympusbiblioteca.com/" target="_blank" rel="noopener">
-          <div>
-            <div class="item-title">Olympus Scanlation</div>
-            <div class="item-desc">Scanlation</div>
-          </div>
-          <span class="item-go">↗</span>
-        </a>
-        <a class="list-item" href="https://leermanhwas.net/" target="_blank" rel="noopener">
-          <div>
-            <div class="item-title">LeerManhwas</div>
-            <div class="item-desc">Catálogo</div>
-          </div>
-          <span class="item-go">↗</span>
-        </a>
-      </div>
+      <div class="dropdown-list" id="dropdown-sites"></div>
     </details>
 
-    <!-- Tarjetas originales -->
-    <section class="grid">
-      <a class="card" href="https://manhwaweb.com/" target="_blank" rel="noopener">
-        <h3>ManhwaWeb</h3>
-        <p>Lectura online</p>
-      </a>
-      <a class="card" href="https://olympusbiblioteca.com/" target="_blank" rel="noopener">
-        <h3>Olympus Scanlation</h3>
-        <p>Scanlation</p>
-      </a>
-      <a class="card" href="https://leermanhwas.net/" target="_blank" rel="noopener">
-        <h3>LeerManhwas</h3>
-        <p>Catálogo</p>
-      </a>
-    </section>
+    <section class="grid" id="grid-sites"></section>
 
-    <!-- Carpeta privada con contraseña -->
     <section class="private-folder">
       <div class="private-header">
         <span class="private-title" id="private-status">🔒 Carpeta privada</span>
-        <button class="btn-lock" id="btn-toggle-lock">Desbloquear</button>
+        <button class="btn-lock" id="btn-toggle-lock" type="button">Desbloquear</button>
       </div>
 
       <form class="pin-box" id="pin-form" hidden>
@@ -325,18 +263,39 @@
       </form>
       <div class="pin-error" id="pin-error" hidden>Contraseña incorrecta</div>
 
-      <div class="private-links" id="private-links" hidden>
-        <a href="https://onlyfans.com/my/chats/" target="_blank" rel="noopener">
-          <span>OnlyFans (Chats)</span><span>↗</span>
-        </a>
-        <a href="https://es.stripchat.com/" target="_blank" rel="noopener">
-          <span>Stripchat</span><span>↗</span>
-        </a>
-      </div>
+      <div class="private-links" id="private-links" hidden></div>
+      <div class="private-hint" id="private-hint" hidden>Se bloqueará sola tras 3 min sin actividad.</div>
     </section>
   </main>
 
   <script>
+    const PUBLIC_SITES = [
+      { title: "ManhwaWeb", desc: "Lectura online", href: "https://manhwaweb.com/" },
+      { title: "Olympus Scanlation", desc: "Scanlation", href: "https://olympusbiblioteca.com/" },
+      { title: "LeerManhwas", desc: "Catálogo", href: "https://leermanhwas.net/" }
+    ];
+
+    const dropdownEl = document.getElementById("dropdown-sites");
+    const gridEl = document.getElementById("grid-sites");
+
+    PUBLIC_SITES.forEach((site) => {
+      const item = document.createElement("a");
+      item.className = "list-item";
+      item.href = site.href;
+      item.target = "_blank";
+      item.rel = "noopener";
+      item.innerHTML = `<div><div class="item-title">${site.title}</div><div class="item-desc">${site.desc}</div></div><span class="item-go">↗</span>`;
+      dropdownEl.appendChild(item);
+
+      const card = document.createElement("a");
+      card.className = "card";
+      card.href = site.href;
+      card.target = "_blank";
+      card.rel = "noopener";
+      card.innerHTML = `<h3>${site.title}</h3><p>${site.desc}</p>`;
+      gridEl.appendChild(card);
+    });
+
     // Reloj de Tacna
     function actualizarReloj() {
       const el = document.getElementById("clock");
@@ -351,7 +310,7 @@
     actualizarReloj();
     setInterval(actualizarReloj, 15000);
 
-    // Clima ligero de Tacna (Open-Meteo + caché de 30 min)
+    // Clima de Tacna
     const TACNA_LAT = -18.0146;
     const TACNA_LON = -70.2536;
     const WEATHER_KEY = "tacna_weather_cache";
@@ -408,7 +367,7 @@
     cargarClimaTacna();
     setInterval(cargarClimaTacna, WEATHER_TTL);
 
-    // Cerrar el desplegable si haces clic fuera
+    // Cerrar desplegable al hacer clic fuera
     document.addEventListener("click", (e) => {
       const dd = document.querySelector(".dropdown-panel");
       if (dd && dd.open && !dd.contains(e.target)) {
@@ -416,27 +375,60 @@
       }
     });
 
-    // Carpeta privada con contraseña
+    // Carpeta privada con PIN + Base64 + autobloqueo
     const CLAVE_CARPETA = "7013";
+    const AUTO_LOCK_MS = 3 * 60 * 1000;
+    const PRIVATE_ENCODED = [
+      { label: "Acceso 1", b64: "aHR0cHM6Ly9vbmx5ZmFucy5jb20vbXkvY2hhdHMv" },
+      { label: "Acceso 2", b64: "aHR0cHM6Ly9lcy5zdHJpcGNoYXQuY29tLw==" }
+    ];
 
     const btnToggleLock = document.getElementById("btn-toggle-lock");
     const pinForm = document.getElementById("pin-form");
     const pinInput = document.getElementById("pin-input");
     const pinError = document.getElementById("pin-error");
     const privateLinks = document.getElementById("private-links");
+    const privateHint = document.getElementById("private-hint");
     const privateStatus = document.getElementById("private-status");
 
     let carpetaAbierta = false;
+    let lockTimer = null;
+
+    function bloquearCarpeta() {
+      carpetaAbierta = false;
+      clearTimeout(lockTimer);
+      lockTimer = null;
+      privateLinks.innerHTML = "";
+      privateLinks.hidden = true;
+      privateHint.hidden = true;
+      pinForm.hidden = true;
+      pinError.hidden = true;
+      pinInput.value = "";
+      privateStatus.textContent = "🔒 Carpeta privada";
+      btnToggleLock.textContent = "Desbloquear";
+    }
+
+    function reiniciarTemporizador() {
+      if (!carpetaAbierta) return;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(bloquearCarpeta, AUTO_LOCK_MS);
+    }
+
+    function renderizarPrivados() {
+      privateLinks.innerHTML = "";
+      PRIVATE_ENCODED.forEach((item) => {
+        const a = document.createElement("a");
+        a.href = atob(item.b64);
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.innerHTML = `<span>${item.label}</span><span>↗</span>`;
+        privateLinks.appendChild(a);
+      });
+    }
 
     btnToggleLock.addEventListener("click", () => {
       if (carpetaAbierta) {
-        carpetaAbierta = false;
-        privateLinks.hidden = true;
-        pinForm.hidden = true;
-        pinError.hidden = true;
-        pinInput.value = "";
-        privateStatus.textContent = "🔒 Carpeta privada";
-        btnToggleLock.textContent = "Desbloquear";
+        bloquearCarpeta();
       } else {
         pinForm.hidden = !pinForm.hidden;
         pinError.hidden = true;
@@ -450,17 +442,27 @@
         carpetaAbierta = true;
         pinForm.hidden = true;
         pinError.hidden = true;
+        renderizarPrivados();
         privateLinks.hidden = false;
+        privateHint.hidden = false;
         privateStatus.textContent = "🔓 Carpeta privada";
         btnToggleLock.textContent = "Bloquear";
         pinInput.value = "";
+        reiniciarTemporizador();
       } else {
         pinError.hidden = false;
         pinInput.select();
       }
     });
 
-    // PWA: Instalar app y Service Worker
+    ["pointerdown", "keydown", "scroll"].forEach((evt) => {
+      document.addEventListener(evt, reiniciarTemporizador, { passive: true });
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && carpetaAbierta) bloquearCarpeta();
+    });
+
+    // PWA
     let deferredPrompt;
     const btnInstall = document.getElementById("btn-install");
 
