@@ -241,4 +241,246 @@
       border: 1px solid #2b2b36;
       border-radius: 10px;
       color: var(--text);
-      text
+      text-decoration: none;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .private-links a:hover {
+      border-color: var(--accent);
+      background: rgba(110, 16, 38, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Panel de Lectura</h1>
+      <div class="chips">
+        <span class="chip">Tacna</span>
+        <span class="chip" id="clock">--:--</span>
+        <span class="chip" id="weather-chip" title="Cargando clima...">⏳ --°C</span>
+      </div>
+    </div>
+    <button id="btn-install" hidden>Instalar app</button>
+  </header>
+
+  <main>
+    <!-- Menú desplegable flotante en lista -->
+    <details class="dropdown-panel">
+      <summary>
+        <span>Sitios de lectura (3)</span>
+        <span class="arrow">▼</span>
+      </summary>
+      <div class="dropdown-list">
+        <a class="list-item" href="https://manhwaweb.com/" target="_blank" rel="noopener">
+          <div>
+            <div class="item-title">ManhwaWeb</div>
+            <div class="item-desc">Lectura online</div>
+          </div>
+          <span class="item-go">↗</span>
+        </a>
+        <a class="list-item" href="https://olympusbiblioteca.com/" target="_blank" rel="noopener">
+          <div>
+            <div class="item-title">Olympus Scanlation</div>
+            <div class="item-desc">Scanlation</div>
+          </div>
+          <span class="item-go">↗</span>
+        </a>
+        <a class="list-item" href="https://leermanhwas.net/" target="_blank" rel="noopener">
+          <div>
+            <div class="item-title">LeerManhwas</div>
+            <div class="item-desc">Catálogo</div>
+          </div>
+          <span class="item-go">↗</span>
+        </a>
+      </div>
+    </details>
+
+    <!-- Tarjetas originales -->
+    <section class="grid">
+      <a class="card" href="https://manhwaweb.com/" target="_blank" rel="noopener">
+        <h3>ManhwaWeb</h3>
+        <p>Lectura online</p>
+      </a>
+      <a class="card" href="https://olympusbiblioteca.com/" target="_blank" rel="noopener">
+        <h3>Olympus Scanlation</h3>
+        <p>Scanlation</p>
+      </a>
+      <a class="card" href="https://leermanhwas.net/" target="_blank" rel="noopener">
+        <h3>LeerManhwas</h3>
+        <p>Catálogo</p>
+      </a>
+    </section>
+
+    <!-- Carpeta privada con contraseña -->
+    <section class="private-folder">
+      <div class="private-header">
+        <span class="private-title" id="private-status">🔒 Carpeta privada</span>
+        <button class="btn-lock" id="btn-toggle-lock">Desbloquear</button>
+      </div>
+
+      <form class="pin-box" id="pin-form" hidden>
+        <input type="password" id="pin-input" inputmode="numeric" placeholder="Contraseña" autocomplete="off" />
+        <button class="btn-lock" type="submit">Entrar</button>
+      </form>
+      <div class="pin-error" id="pin-error" hidden>Contraseña incorrecta</div>
+
+      <div class="private-links" id="private-links" hidden>
+        <a href="https://onlyfans.com/my/chats/" target="_blank" rel="noopener">
+          <span>OnlyFans (Chats)</span><span>↗</span>
+        </a>
+        <a href="https://es.stripchat.com/" target="_blank" rel="noopener">
+          <span>Stripchat</span><span>↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Reloj de Tacna
+    function actualizarReloj() {
+      const el = document.getElementById("clock");
+      if (!el) return;
+      el.textContent = new Intl.DateTimeFormat("es-PE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "America/Lima"
+      }).format(new Date());
+    }
+    actualizarReloj();
+    setInterval(actualizarReloj, 15000);
+
+    // Clima ligero de Tacna (Open-Meteo + caché de 30 min)
+    const TACNA_LAT = -18.0146;
+    const TACNA_LON = -70.2536;
+    const WEATHER_KEY = "tacna_weather_cache";
+    const WEATHER_TTL = 30 * 60 * 1000;
+
+    const weatherIcons = {
+      0: ["☀️", "Despejado"],
+      1: ["🌤️", "Mayormente despejado"],
+      2: ["⛅", "Parcialmente nublado"],
+      3: ["☁️", "Nublado"],
+      45: ["🌫️", "Neblina"],
+      48: ["🌫️", "Neblina"],
+      51: ["🌦️", "Llovizna ligera"],
+      53: ["🌦️", "Llovizna"],
+      61: ["🌧️", "Lluvia ligera"],
+      80: ["🌦️", "Chubascos"],
+      95: ["⛈️", "Tormenta"]
+    };
+
+    function pintarClima({ temp, feels, code }) {
+      const el = document.getElementById("weather-chip");
+      if (!el) return;
+      const [icon, desc] = weatherIcons[code] || ["🌡️", "Clima"];
+      el.textContent = `${icon} ${Math.round(temp)}°C`;
+      el.title = `Tacna: ${desc} • Sensación: ${Math.round(feels)}°C`;
+    }
+
+    async function cargarClimaTacna() {
+      try {
+        const cache = JSON.parse(localStorage.getItem(WEATHER_KEY));
+        if (cache && Date.now() - cache.ts < WEATHER_TTL) {
+          pintarClima(cache.data);
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${TACNA_LAT}&longitude=${TACNA_LON}&current=temperature_2m,apparent_temperature,weather_code&timezone=America%2FLima`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Error de red");
+        const json = await res.json();
+        const data = {
+          temp: json.current.temperature_2m,
+          feels: json.current.apparent_temperature,
+          code: json.current.weather_code
+        };
+        localStorage.setItem(WEATHER_KEY, JSON.stringify({ ts: Date.now(), data }));
+        pintarClima(data);
+      } catch (_) {
+        const el = document.getElementById("weather-chip");
+        if (el && el.textContent.includes("--")) el.textContent = "🌡️ N/D";
+      }
+    }
+    cargarClimaTacna();
+    setInterval(cargarClimaTacna, WEATHER_TTL);
+
+    // Cerrar el desplegable si haces clic fuera
+    document.addEventListener("click", (e) => {
+      const dd = document.querySelector(".dropdown-panel");
+      if (dd && dd.open && !dd.contains(e.target)) {
+        dd.open = false;
+      }
+    });
+
+    // Carpeta privada con contraseña
+    const CLAVE_CARPETA = "7013";
+
+    const btnToggleLock = document.getElementById("btn-toggle-lock");
+    const pinForm = document.getElementById("pin-form");
+    const pinInput = document.getElementById("pin-input");
+    const pinError = document.getElementById("pin-error");
+    const privateLinks = document.getElementById("private-links");
+    const privateStatus = document.getElementById("private-status");
+
+    let carpetaAbierta = false;
+
+    btnToggleLock.addEventListener("click", () => {
+      if (carpetaAbierta) {
+        carpetaAbierta = false;
+        privateLinks.hidden = true;
+        pinForm.hidden = true;
+        pinError.hidden = true;
+        pinInput.value = "";
+        privateStatus.textContent = "🔒 Carpeta privada";
+        btnToggleLock.textContent = "Desbloquear";
+      } else {
+        pinForm.hidden = !pinForm.hidden;
+        pinError.hidden = true;
+        if (!pinForm.hidden) pinInput.focus();
+      }
+    });
+
+    pinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pinInput.value === CLAVE_CARPETA) {
+        carpetaAbierta = true;
+        pinForm.hidden = true;
+        pinError.hidden = true;
+        privateLinks.hidden = false;
+        privateStatus.textContent = "🔓 Carpeta privada";
+        btnToggleLock.textContent = "Bloquear";
+        pinInput.value = "";
+      } else {
+        pinError.hidden = false;
+        pinInput.select();
+      }
+    });
+
+    // PWA: Instalar app y Service Worker
+    let deferredPrompt;
+    const btnInstall = document.getElementById("btn-install");
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.hidden = false;
+    });
+
+    btnInstall.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.hidden = true;
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
